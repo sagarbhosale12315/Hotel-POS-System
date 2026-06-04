@@ -1,0 +1,1439 @@
+bash
+
+cat > /mnt/user-data/outputs/hotel-pos.html << 'HTMLEOF'
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HotelPOS – Management Dashboard</title>
+<style>
+/* ─────────────────────────────────────────────────────────────────────────
+   TOKENS & RESET
+───────────────────────────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --accent:       #1A6B5A;
+  --accent-2:     #E8A020;
+  --accent-light: rgba(26,107,90,.10);
+  --accent-mid:   rgba(26,107,90,.22);
+  --bg:           #F6F4F0;
+  --surface:      #FFFFFF;
+  --card:         #FFFFFF;
+  --border:       #E4E0D8;
+  --text:         #1C1C1C;
+  --muted:        #7A7570;
+  --dim:          #B0AAA0;
+  --green:        #16A34A;
+  --green-bg:     rgba(22,163,74,.10);
+  --red:          #DC2626;
+  --red-bg:       rgba(220,38,38,.10);
+  --amber:        #D97706;
+  --amber-bg:     rgba(217,119,6,.10);
+  --blue:         #2563EB;
+  --blue-bg:      rgba(37,99,235,.10);
+  --shadow-sm:    0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:    0 4px 16px rgba(0,0,0,.10);
+  --shadow-lg:    0 12px 40px rgba(0,0,0,.14);
+  --radius-sm:    8px;
+  --radius-md:    12px;
+  --radius-lg:    18px;
+  --font-head:    'DM Serif Display', serif;
+  --font-body:    'Outfit', sans-serif;
+  --font-mono:    'JetBrains Mono', monospace;
+  --sidebar-w:    240px;
+  --topbar-h:     60px;
+}
+[data-theme="dark"] {
+  --bg:           #0D0D0D;
+  --surface:      #151515;
+  --card:         #1C1C1C;
+  --border:       #2A2A2A;
+  --text:         #F0EDE8;
+  --muted:        #888480;
+  --dim:          #505050;
+  --accent-light: rgba(26,107,90,.14);
+  --accent-mid:   rgba(26,107,90,.28);
+  --shadow-sm:    0 1px 4px rgba(0,0,0,.4);
+  --shadow-md:    0 4px 20px rgba(0,0,0,.5);
+  --shadow-lg:    0 12px 48px rgba(0,0,0,.6);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--font-body);font-size:14px;line-height:1.5;transition:background .25s,color .25s}
+button{font-family:var(--font-body);cursor:pointer}
+input,select,textarea{font-family:var(--font-body)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--dim)}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   LAYOUT
+───────────────────────────────────────────────────────────────────────── */
+.app-layout{display:flex;height:100vh;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;transition:transform .3s ease,width .3s ease;overflow:hidden;z-index:100}
+.sidebar.collapsed{width:68px}
+.sidebar.mobile-open{transform:translateX(0)!important}
+
+.sidebar-logo{padding:18px 20px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;min-height:var(--topbar-h);flex-shrink:0}
+.logo-icon{width:34px;height:34px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.logo-icon svg{width:18px;height:18px;fill:white}
+.logo-text{font-family:var(--font-head);font-size:18px;font-weight:400;color:var(--text);white-space:nowrap;transition:opacity .2s}
+.logo-text span{color:var(--accent)}
+.sidebar.collapsed .logo-text{opacity:0;width:0;overflow:hidden}
+
+.sidebar-nav{flex:1;padding:12px 10px;overflow-y:auto;overflow-x:hidden}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:var(--radius-sm);cursor:pointer;color:var(--muted);font-size:13.5px;font-weight:500;transition:all .16s ease;white-space:nowrap;margin-bottom:2px;border:none;background:transparent;width:100%;text-align:left}
+.nav-item:hover{background:var(--accent-light);color:var(--accent)}
+.nav-item.active{background:var(--accent-light);color:var(--accent);font-weight:600}
+.nav-item svg{width:18px;height:18px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nav-label{transition:opacity .2s,width .2s}
+.sidebar.collapsed .nav-label{opacity:0;width:0;overflow:hidden}
+.nav-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:10px;font-family:var(--font-mono);padding:2px 7px;border-radius:10px;flex-shrink:0}
+.sidebar.collapsed .nav-badge{display:none}
+
+.sidebar-footer{padding:12px 10px;border-top:1px solid var(--border);flex-shrink:0}
+.sidebar-date{font-size:10px;color:var(--dim);font-family:var(--font-mono);padding:6px 12px;white-space:nowrap}
+.sidebar.collapsed .sidebar-date{display:none}
+
+/* TOPBAR */
+.topbar{height:var(--topbar-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:14px;flex-shrink:0;position:sticky;top:0;z-index:50}
+.topbar-title{font-family:var(--font-head);font-size:20px;font-weight:400;flex:1}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+
+/* MAIN */
+.main-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.page-content{flex:1;overflow-y:auto;padding:24px}
+
+/* MOBILE OVERLAY */
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99}
+.sidebar-overlay.active{display:block}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   COMPONENTS
+───────────────────────────────────────────────────────────────────────── */
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:var(--radius-sm);font-size:13px;font-weight:600;border:none;transition:all .15s;white-space:nowrap}
+.btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#155e4e;transform:translateY(-1px);box-shadow:0 4px 14px rgba(26,107,90,.35)}
+.btn-secondary{background:var(--accent-light);color:var(--accent);border:1px solid var(--accent-mid)}
+.btn-secondary:hover{background:var(--accent-mid)}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--bg);color:var(--text)}
+.btn-danger{background:var(--red-bg);color:var(--red);border:1px solid rgba(220,38,38,.2)}
+.btn-danger:hover{background:rgba(220,38,38,.18)}
+.btn-amber{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(217,119,6,.2)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-icon{padding:9px;border-radius:var(--radius-sm);background:var(--bg);color:var(--muted);border:1px solid var(--border);transition:all .15s}
+.btn-icon:hover{background:var(--accent-light);color:var(--accent);border-color:var(--accent-mid)}
+.btn-icon svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Cards */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);overflow:hidden}
+.card-header{padding:18px 22px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.card-title{font-size:14px;font-weight:600;color:var(--text)}
+.card-body{padding:20px 22px}
+
+/* KPI Cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:22px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 22px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;transition:box-shadow .2s,transform .2s}
+.kpi-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--kpi-color,var(--accent))}
+.kpi-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px;font-family:var(--font-mono)}
+.kpi-value{font-family:var(--font-head);font-size:28px;font-weight:400;color:var(--text);line-height:1.1}
+.kpi-sub{font-size:11.5px;color:var(--muted);margin-top:6px;display:flex;align-items:center;gap:4px}
+.kpi-icon{position:absolute;right:18px;top:50%;transform:translateY(-50%);opacity:.08;width:48px;height:48px}
+.kpi-icon svg{width:48px;height:48px;stroke:var(--text);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.badge-up{color:var(--green);font-size:11px;font-weight:600}
+.badge-down{color:var(--red);font-size:11px;font-weight:600}
+
+/* Forms */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.form-input{width:100%;padding:10px 14px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:13.5px;transition:border-color .15s,box-shadow .15s;outline:none}
+.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-light)}
+.form-input::placeholder{color:var(--dim)}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:16px;padding-right:36px}
+.form-grid{display:grid;gap:14px}
+.form-grid-2{grid-template-columns:1fr 1fr}
+.form-grid-3{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:600px){.form-grid-2,.form-grid-3{grid-template-columns:1fr}}
+
+/* Table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);padding:10px 14px;border-bottom:2px solid var(--border);white-space:nowrap;font-family:var(--font-mono)}
+td{padding:12px 14px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tbody tr{transition:background .12s}
+tbody tr:hover{background:var(--accent-light)}
+.td-mono{font-family:var(--font-mono);font-size:12.5px}
+.td-bold{font-weight:700}
+.td-accent{color:var(--accent);font-weight:600;font-family:var(--font-mono)}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:600;font-family:var(--font-mono)}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-amber{background:var(--amber-bg);color:var(--amber)}
+.badge-blue{background:var(--blue-bg);color:var(--blue)}
+
+/* Empty State */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;gap:14px}
+.empty-icon{width:64px;height:64px;background:var(--accent-light);border-radius:16px;display:flex;align-items:center;justify-content:center}
+.empty-icon svg{width:28px;height:28px;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.empty-title{font-family:var(--font-head);font-size:18px;color:var(--text)}
+.empty-sub{font-size:13px;color:var(--muted);max-width:280px;line-height:1.6}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border-radius:var(--radius-lg) var(--radius-lg) 0 0;width:100%;max-width:580px;max-height:92vh;overflow-y:auto;padding:28px 28px 32px;transform:translateY(40px);transition:transform .25s ease;box-shadow:0 -8px 48px rgba(0,0,0,.2)}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.modal-title{font-family:var(--font-head);font-size:20px}
+.modal-close{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;transition:all .15s}
+.modal-close:hover{background:var(--red-bg);color:var(--red);border-color:rgba(220,38,38,.2)}
+@media(min-width:640px){.modal-overlay{align-items:center}.modal{border-radius:var(--radius-lg);transform:scale(.96)}.modal-overlay.open .modal{transform:scale(1)}}
+
+/* Toast */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:999;display:flex;flex-direction:column;gap:10px}
+.toast{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-md);padding:13px 18px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:500;min-width:260px;max-width:360px;animation:toastIn .25s ease;border-left:3px solid var(--accent)}
+.toast.toast-error{border-left-color:var(--red)}
+.toast.toast-warn{border-left-color:var(--amber)}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes toastOut{from{opacity:1}to{opacity:0;transform:translateX(20px)}}
+
+/* Switch */
+.switch{position:relative;width:44px;height:24px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.switch-track{position:absolute;inset:0;background:var(--border);border-radius:12px;cursor:pointer;transition:background .2s}
+.switch input:checked + .switch-track{background:var(--accent)}
+.switch-thumb{position:absolute;top:3px;left:3px;width:18px;height:18px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.switch input:checked ~ .switch-thumb{transform:translateX(20px)}
+
+/* Section header */
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.section-title{font-family:var(--font-head);font-size:22px;font-weight:400}
+.section-sub{font-size:12.5px;color:var(--muted);margin-top:2px;font-family:var(--font-mono)}
+
+/* Divider */
+.divider{height:1px;background:var(--border);margin:18px 0}
+
+/* Bill Item row */
+.bill-item-row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.bill-item-row .form-input{flex:1}
+.bill-item-row .form-input.qty{width:70px;flex:none}
+.bill-item-row .form-input.price{width:100px;flex:none}
+.bill-item-row .remove-row{background:none;border:none;color:var(--dim);cursor:pointer;padding:4px 6px;border-radius:6px;font-size:18px;line-height:1;transition:color .15s}
+.bill-item-row .remove-row:hover{color:var(--red)}
+
+/* Progress bars */
+.progress-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;transition:width .6s ease}
+
+/* Chart area */
+.mini-chart{display:flex;align-items:flex-end;gap:6px;height:80px;padding:8px 0 0}
+.chart-bar{flex:1;border-radius:4px 4px 0 0;transition:height .5s ease,background .2s;cursor:default;min-width:0;position:relative}
+.chart-bar:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--text);color:var(--surface);font-size:10px;font-family:var(--font-mono);padding:3px 8px;border-radius:5px;white-space:nowrap;pointer-events:none}
+
+/* Expense category dot */
+.cat-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+/* Print hidden */
+.no-print{}.print-only{display:none}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   PRINT STYLES
+───────────────────────────────────────────────────────────────────────── */
+@media print{
+  body{overflow:visible!important;height:auto!important;background:#fff!important;color:#000!important}
+  .no-print{display:none!important}
+  .print-only{display:block!important}
+  .print-bill{display:block!important;font-family:'Outfit',sans-serif;max-width:380px;margin:0 auto;padding:0}
+  .app-layout{display:block!important;height:auto!important;overflow:visible!important}
+  .main-wrap,.page-content{overflow:visible!important;height:auto!important}
+}
+.print-bill{display:none}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   RESPONSIVE
+───────────────────────────────────────────────────────────────────────── */
+@media(max-width:768px){
+  :root{--sidebar-w:240px}
+  .sidebar{position:fixed;top:0;left:0;bottom:0;transform:translateX(-100%);z-index:200}
+  .sidebar.mobile-open{transform:translateX(0)}
+  .kpi-grid{grid-template-columns:1fr 1fr}
+  .page-content{padding:16px}
+  .card-body{padding:16px}
+  .card-header{padding:14px 16px 12px}
+}
+@media(max-width:480px){
+  .kpi-grid{grid-template-columns:1fr}
+  .kpi-value{font-size:22px}
+}
+/* ─────────────────────────────────────────────────────────────────────────
+   THEME TOGGLE BUTTON
+───────────────────────────────────────────────────────────────────────── */
+.theme-btn{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;color:var(--muted)}
+.theme-btn:hover{background:var(--accent-light);color:var(--accent);border-color:var(--accent-mid)}
+.theme-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Hamburger */
+.hamburger{display:none;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);width:36px;height:36px;align-items:center;justify-content:center;cursor:pointer;color:var(--muted)}
+.hamburger svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:768px){.hamburger{display:flex}}
+
+/* Search bar */
+.search-wrap{position:relative;flex:1;max-width:300px}
+.search-wrap input{width:100%;padding:8px 14px 8px 36px;background:var(--bg);border:1.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;color:var(--text);outline:none;transition:border-color .15s}
+.search-wrap input:focus{border-color:var(--accent)}
+.search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--dim);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:0}
+.tab-btn{padding:9px 16px;background:none;border:none;border-bottom:2px solid transparent;font-size:13px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .15s;margin-bottom:-1px}
+.tab-btn:hover{color:var(--text)}
+.tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:scale(1)}}
+.anim-fade{animation:fadeUp .28s ease}
+
+/* Logo upload */
+.logo-upload-zone{border:2px dashed var(--border);border-radius:var(--radius-md);padding:18px;text-align:center;cursor:pointer;transition:all .2s;color:var(--muted);font-size:13px}
+.logo-upload-zone:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+.logo-preview{max-width:120px;max-height:60px;object-fit:contain;display:block;margin:0 auto}
+
+/* ─── BILL PRINT ─── */
+.print-bill-inner{font-family:'Outfit',sans-serif;font-size:13px;color:#000}
+.print-bill-inner .bill-hotel{text-align:center;margin-bottom:14px}
+.print-bill-inner .bill-hotel img{max-width:100px;max-height:50px;object-fit:contain}
+.print-bill-inner .bill-hotel h2{font-family:'DM Serif Display',serif;font-size:18px;margin-top:6px}
+.print-bill-inner .bill-hotel p{font-size:11px;color:#555}
+.print-bill-inner .bill-divider{border:none;border-top:1px dashed #ccc;margin:10px 0}
+.print-bill-inner table{width:100%;border-collapse:collapse;font-size:12px}
+.print-bill-inner th{border-bottom:1px solid #ccc;padding:5px 4px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.print-bill-inner td{padding:5px 4px;border-bottom:1px solid #eee}
+.print-bill-inner .bill-total-row{font-weight:700;font-size:14px;border-top:2px solid #000!important}
+.print-bill-inner .bill-footer{text-align:center;font-size:11px;color:#777;margin-top:12px}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════ PRINT AREA -->
+<div id="printArea" class="print-bill"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════ TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════ MODALS -->
+
+<!-- Add Sale Modal -->
+<div class="modal-overlay" id="saleModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">New Sale / Bill</h2>
+      <button class="modal-close" onclick="closeModal('saleModal')">✕</button>
+    </div>
+    <div class="form-grid form-grid-2">
+      <div class="form-group">
+        <label class="form-label">Customer Name</label>
+        <input id="saleCustomer" class="form-input" placeholder="Walk-in or select">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Room / Table</label>
+        <input id="saleRoom" class="form-input" placeholder="e.g. 101, Table 4">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Payment Method</label>
+      <select id="salePayment" class="form-input form-select">
+        <option>Cash</option><option>UPI</option><option>Card</option><option>Credit (Pending)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Bill Items</label>
+      <div id="billItemsContainer"></div>
+      <button class="btn btn-ghost btn-sm" onclick="addBillItem()" style="margin-top:6px">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Item
+      </button>
+    </div>
+    <div style="background:var(--accent-light);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-weight:600;font-size:14px">Grand Total</span>
+      <span id="grandTotalDisplay" style="font-family:var(--font-mono);font-size:18px;font-weight:700;color:var(--accent)">₹0.00</span>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('saleModal')">Cancel</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveSale()">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        Save & Bill
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Customer Modal -->
+<div class="modal-overlay" id="customerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="customerModalTitle">Add Customer</h2>
+      <button class="modal-close" onclick="closeModal('customerModal')">✕</button>
+    </div>
+    <div class="form-grid form-grid-2">
+      <div class="form-group"><label class="form-label">Full Name *</label><input id="custName" class="form-input" placeholder="Guest name"></div>
+      <div class="form-group"><label class="form-label">Mobile *</label><input id="custPhone" class="form-input" type="tel" placeholder="+91 XXXXX XXXXX"></div>
+      <div class="form-group"><label class="form-label">Room Number</label><input id="custRoom" class="form-input" placeholder="101"></div>
+      <div class="form-group"><label class="form-label">Check-in Date</label><input id="custCheckin" class="form-input" type="date"></div>
+      <div class="form-group"><label class="form-label">Check-out Date</label><input id="custCheckout" class="form-input" type="date"></div>
+      <div class="form-group"><label class="form-label">Adults / Kids</label><input id="custGuests" class="form-input" placeholder="2 / 0"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Address / Notes</label><textarea id="custAddress" class="form-input" rows="2" placeholder="Any additional notes..."></textarea></div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('customerModal')">Cancel</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveCustomer()">
+        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        Save Customer
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Expense Modal -->
+<div class="modal-overlay" id="expenseModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title">Add Expense</h2>
+      <button class="modal-close" onclick="closeModal('expenseModal')">✕</button>
+    </div>
+    <div class="form-grid form-grid-2">
+      <div class="form-group" style="grid-column:1/-1"><label class="form-label">Description *</label><input id="expDesc" class="form-input" placeholder="e.g. Grocery purchase, Electricity bill"></div>
+      <div class="form-group"><label class="form-label">Amount (₹) *</label><input id="expAmount" class="form-input" type="number" placeholder="0.00"></div>
+      <div class="form-group"><label class="form-label">Category</label>
+        <select id="expCategory" class="form-input form-select">
+          <option>Food & Grocery</option><option>Utilities</option><option>Maintenance</option><option>Staff</option><option>Marketing</option><option>Other</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Date</label><input id="expDate" class="form-input" type="date"></div>
+      <div class="form-group"><label class="form-label">Paid By</label><input id="expPaidBy" class="form-input" placeholder="Cash / Bank"></div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('expenseModal')">Cancel</button>
+      <button class="btn btn-primary" style="flex:2" onclick="saveExpense()">Save Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bill Preview Modal -->
+<div class="modal-overlay" id="billPreviewModal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <h2 class="modal-title">Bill Preview</h2>
+      <button class="modal-close" onclick="closeModal('billPreviewModal')">✕</button>
+    </div>
+    <div id="billPreviewContent" style="border:1px solid var(--border);border-radius:var(--radius-md);padding:20px;margin-bottom:18px;background:var(--bg)"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-ghost" style="flex:1" onclick="closeModal('billPreviewModal')">Close</button>
+      <button class="btn btn-primary" style="flex:2" onclick="printBill()">
+        <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Print Bill
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <h2 class="modal-title">Hotel Settings</h2>
+      <button class="modal-close" onclick="closeModal('settingsModal')">✕</button>
+    </div>
+    <div class="form-group"><label class="form-label">Hotel Name</label><input id="hotelName" class="form-input" placeholder="Grand Palace Hotel"></div>
+    <div class="form-group"><label class="form-label">Address</label><textarea id="hotelAddress" class="form-input" rows="2" placeholder="Hotel address..."></textarea></div>
+    <div class="form-group"><label class="form-label">Phone / GST</label><input id="hotelPhone" class="form-input" placeholder="+91 98765 43210 | GST: XXXXXXXX"></div>
+    <div class="form-group">
+      <label class="form-label">Logo</label>
+      <div class="logo-upload-zone" id="logoUploadZone" onclick="document.getElementById('logoFileInput').click()">
+        <div id="logoPreviewWrap">
+          <svg style="width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;margin:0 auto 6px" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          Click to upload hotel logo
+        </div>
+      </div>
+      <input type="file" id="logoFileInput" accept="image/*" style="display:none" onchange="handleLogoUpload(event)">
+    </div>
+    <div class="form-group"><label class="form-label">Bill Footer Message</label><input id="hotelFooter" class="form-input" placeholder="Thank you for your stay!"></div>
+    <button class="btn btn-primary" style="width:100%" onclick="saveSettings()">Save Settings</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════ APP -->
+<div class="app-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="white" stroke="none"/></svg>
+      </div>
+      <span class="logo-text">Hotel<span>POS</span></span>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-view="dashboard" onclick="navigate('dashboard',this)">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span class="nav-label">Dashboard</span>
+      </button>
+      <button class="nav-item" data-view="sales" onclick="navigate('sales',this)">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <span class="nav-label">Sales</span>
+        <span class="nav-badge" id="salesBadge">0</span>
+      </button>
+      <button class="nav-item" data-view="customers" onclick="navigate('customers',this)">
+        <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="nav-label">Customers</span>
+        <span class="nav-badge" id="custBadge">0</span>
+      </button>
+      <button class="nav-item" data-view="expenses" onclick="navigate('expenses',this)">
+        <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        <span class="nav-label">Expenses</span>
+      </button>
+      <button class="nav-item" data-view="reports" onclick="navigate('reports',this)">
+        <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span class="nav-label">Reports</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:flex-start;gap:10px" onclick="openModal('settingsModal');loadSettings()">
+        <svg style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+        <span class="nav-label">Settings</span>
+      </button>
+      <div class="sidebar-date" id="sidebarDate"></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="main-wrap">
+    <header class="topbar">
+      <button class="hamburger" onclick="toggleMobileSidebar()" aria-label="Menu">
+        <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <h1 class="topbar-title" id="topbarTitle">Dashboard</h1>
+      <div class="topbar-actions">
+        <div class="search-wrap no-print" id="topSearchWrap" style="display:none">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="topSearch" placeholder="Search..." oninput="handleSearch(this.value)">
+        </div>
+        <button class="theme-btn no-print" onclick="toggleTheme()" id="themeBtn" title="Toggle theme">
+          <svg id="themeIconLight" viewBox="0 0 24 24" style="display:block"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          <svg id="themeIconDark" viewBox="0 0 24 24" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="page-content" id="pageContent">
+      <!-- Views injected here -->
+    </div>
+  </div>
+</div>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════ JS -->
+<script>
+/* ══════════════════════════════════════════════════════════
+   STATE & STORAGE
+══════════════════════════════════════════════════════════ */
+const LS = {
+  get: k => { try { return JSON.parse(localStorage.getItem('hpos_'+k)) || [] } catch(e) { return [] } },
+  set: (k,v) => localStorage.setItem('hpos_'+k, JSON.stringify(v)),
+  getObj: k => { try { return JSON.parse(localStorage.getItem('hpos_'+k)) || {} } catch(e) { return {} } },
+  setObj: (k,v) => localStorage.setItem('hpos_'+k, JSON.stringify(v)),
+};
+
+let sales = LS.get('sales');
+let customers = LS.get('customers');
+let expenses = LS.get('expenses');
+let settings = LS.getObj('settings');
+let currentView = 'dashboard';
+let currentBillData = null;
+let editingCustomerId = null;
+
+/* ══════════════════════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════════════════════ */
+const fmt = n => '₹' + Number(n||0).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtDate = s => s ? new Date(s).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}) : '—';
+const today = () => new Date().toISOString().split('T')[0];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const todayLabel = () => new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+
+function showToast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast' + (type==='error'?' toast-error':type==='warn'?' toast-warn':'');
+  const icon = type==='error'?'✕':type==='warn'?'⚠':'✓';
+  t.innerHTML = `<span style="font-size:16px">${icon}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(() => { t.style.animation='toastOut .25s ease forwards'; setTimeout(()=>t.remove(),300); }, 3000);
+}
+
+/* ══════════════════════════════════════════════════════════
+   THEME
+══════════════════════════════════════════════════════════ */
+let isDark = localStorage.getItem('hpos_theme') === 'dark';
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', isDark?'dark':'light');
+  document.getElementById('themeIconLight').style.display = isDark?'none':'block';
+  document.getElementById('themeIconDark').style.display = isDark?'block':'none';
+}
+function toggleTheme() {
+  isDark = !isDark;
+  localStorage.setItem('hpos_theme', isDark?'dark':'light');
+  applyTheme();
+}
+applyTheme();
+
+/* ══════════════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════════════ */
+const TITLES = { dashboard:'Dashboard', sales:'Sales History', customers:'Customers', expenses:'Expenses', reports:'Reports & Export' };
+function navigate(view, el) {
+  currentView = view;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  document.getElementById('topbarTitle').textContent = TITLES[view]||view;
+  const sw = document.getElementById('topSearchWrap');
+  sw.style.display = (view==='sales'||view==='customers') ? 'flex':'none';
+  document.getElementById('topSearch').value = '';
+  renderView(view);
+  if(window.innerWidth < 768) {
+    const sb = document.getElementById('sidebar');
+    sb.classList.remove('mobile-open');
+    document.getElementById('sidebarOverlay').classList.remove('active');
+  }
+}
+
+function toggleMobileSidebar() {
+  document.getElementById('sidebar').classList.toggle('mobile-open');
+  document.getElementById('sidebarOverlay').classList.toggle('active');
+}
+
+/* ══════════════════════════════════════════════════════════
+   MODALS
+══════════════════════════════════════════════════════════ */
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow='';
+}
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m) closeModal(m.id); });
+});
+
+/* ══════════════════════════════════════════════════════════
+   SETTINGS
+══════════════════════════════════════════════════════════ */
+function loadSettings() {
+  document.getElementById('hotelName').value = settings.name||'';
+  document.getElementById('hotelAddress').value = settings.address||'';
+  document.getElementById('hotelPhone').value = settings.phone||'';
+  document.getElementById('hotelFooter').value = settings.footer||'Thank you for your stay!';
+  if(settings.logo) {
+    document.getElementById('logoPreviewWrap').innerHTML = `<img src="${settings.logo}" class="logo-preview">`;
+  }
+}
+function saveSettings() {
+  settings.name = document.getElementById('hotelName').value;
+  settings.address = document.getElementById('hotelAddress').value;
+  settings.phone = document.getElementById('hotelPhone').value;
+  settings.footer = document.getElementById('hotelFooter').value;
+  LS.setObj('settings', settings);
+  showToast('Settings saved!');
+  closeModal('settingsModal');
+}
+function handleLogoUpload(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    settings.logo = ev.target.result;
+    document.getElementById('logoPreviewWrap').innerHTML = `<img src="${settings.logo}" class="logo-preview">`;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ══════════════════════════════════════════════════════════
+   BILL ITEMS
+══════════════════════════════════════════════════════════ */
+let billItems = [];
+function addBillItem(desc='', qty=1, price=0) {
+  const id = uid();
+  billItems.push({id, desc, qty, price});
+  renderBillItems();
+}
+function renderBillItems() {
+  const c = document.getElementById('billItemsContainer');
+  c.innerHTML = '';
+  billItems.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'bill-item-row';
+    row.innerHTML = `
+      <input class="form-input" placeholder="Description" value="${item.desc}"
+        oninput="updateBillItem('${item.id}','desc',this.value)" style="flex:2">
+      <input class="form-input qty" type="number" min="1" placeholder="Qty" value="${item.qty}"
+        oninput="updateBillItem('${item.id}','qty',this.value)">
+      <input class="form-input price" type="number" min="0" placeholder="Price" value="${item.price}"
+        oninput="updateBillItem('${item.id}','price',this.value)">
+      <button class="remove-row" onclick="removeBillItem('${item.id}')">×</button>
+    `;
+    c.appendChild(row);
+  });
+  updateGrandTotal();
+}
+function updateBillItem(id, field, value) {
+  const item = billItems.find(b=>b.id===id);
+  if(item) { item[field] = field==='desc' ? value : parseFloat(value)||0; }
+  updateGrandTotal();
+}
+function removeBillItem(id) {
+  billItems = billItems.filter(b=>b.id!==id);
+  renderBillItems();
+}
+function updateGrandTotal() {
+  const total = billItems.reduce((s,b) => s + (b.qty * b.price), 0);
+  document.getElementById('grandTotalDisplay').textContent = fmt(total);
+}
+function openSaleModal() {
+  billItems = [];
+  addBillItem('Room Charges', 1, 0);
+  document.getElementById('saleCustomer').value = '';
+  document.getElementById('saleRoom').value = '';
+  openModal('saleModal');
+}
+function saveSale() {
+  const customer = document.getElementById('saleCustomer').value.trim();
+  const room = document.getElementById('saleRoom').value.trim();
+  const payment = document.getElementById('salePayment').value;
+  const validItems = billItems.filter(b=>b.desc && b.price>0);
+  if(!customer){ showToast('Enter customer name','error'); return; }
+  if(!validItems.length){ showToast('Add at least one item','error'); return; }
+  const total = validItems.reduce((s,b)=>s+(b.qty*b.price),0);
+  const sale = { id:uid(), customer, room, payment, items:validItems, total, date:today(), time:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}), status:'Paid' };
+  sales.unshift(sale);
+  LS.set('sales',sales);
+  closeModal('saleModal');
+  showToast(`Sale of ${fmt(total)} saved!`);
+  currentBillData = sale;
+  updateBadges();
+  if(currentView==='sales'||currentView==='dashboard') renderView(currentView);
+  setTimeout(()=>{ if(confirm('Open bill preview?')) openBillPreview(sale); }, 400);
+}
+
+/* ══════════════════════════════════════════════════════════
+   BILL PREVIEW & PRINT
+══════════════════════════════════════════════════════════ */
+function openBillPreview(sale) {
+  currentBillData = sale;
+  const html = buildBillHTML(sale, false);
+  document.getElementById('billPreviewContent').innerHTML = html;
+  openModal('billPreviewModal');
+}
+function buildBillHTML(sale, forPrint=false) {
+  const s = settings;
+  const logoHtml = s.logo ? `<img src="${s.logo}" style="max-width:90px;max-height:45px;object-fit:contain;display:block;margin:0 auto 8px">` : '';
+  const itemRows = sale.items.map(it=>`
+    <tr>
+      <td>${it.desc}</td>
+      <td style="text-align:center">${it.qty}</td>
+      <td style="text-align:right">${fmt(it.price)}</td>
+      <td style="text-align:right"><strong>${fmt(it.qty*it.price)}</strong></td>
+    </tr>`).join('');
+  const fontStyle = forPrint ? '' : `style="font-family:var(--font-body);font-size:13px;color:var(--text)"`;
+  return `<div class="print-bill-inner" ${fontStyle}>
+    <div class="bill-hotel">
+      ${logoHtml}
+      <h2>${s.name||'Hotel Name'}</h2>
+      <p>${s.address||''}</p>
+      <p>${s.phone||''}</p>
+    </div>
+    <hr class="bill-divider">
+    <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px">
+      <div><strong>Bill No:</strong> ${sale.id.slice(-8).toUpperCase()}</div>
+      <div><strong>Date:</strong> ${fmtDate(sale.date)}</div>
+    </div>
+    <div style="font-size:12px;margin-bottom:8px">
+      <strong>Guest:</strong> ${sale.customer}<br>
+      ${sale.room?`<strong>Room:</strong> ${sale.room}<br>`:''}
+      <strong>Payment:</strong> ${sale.payment}
+    </div>
+    <hr class="bill-divider">
+    <table>
+      <thead><tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Amount</th></tr></thead>
+      <tbody>${itemRows}</tbody>
+      <tfoot>
+        <tr class="bill-total-row"><td colspan="3"><strong>Total</strong></td><td style="text-align:right"><strong>${fmt(sale.total)}</strong></td></tr>
+      </tfoot>
+    </table>
+    <hr class="bill-divider">
+    <p class="bill-footer">${s.footer||'Thank you for your stay!'}</p>
+  </div>`;
+}
+function printBill() {
+  if(!currentBillData) return;
+  const pa = document.getElementById('printArea');
+  pa.innerHTML = buildBillHTML(currentBillData, true);
+  window.print();
+  pa.innerHTML = '';
+}
+
+/* ══════════════════════════════════════════════════════════
+   CUSTOMERS
+══════════════════════════════════════════════════════════ */
+function openAddCustomer() {
+  editingCustomerId = null;
+  document.getElementById('customerModalTitle').textContent = 'Add Customer';
+  ['custName','custPhone','custRoom','custCheckin','custCheckout','custGuests','custAddress'].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.value = id==='custCheckin'||id==='custCheckout' ? today() : '';
+  });
+  openModal('customerModal');
+}
+function openEditCustomer(id) {
+  const c = customers.find(x=>x.id===id);
+  if(!c) return;
+  editingCustomerId = id;
+  document.getElementById('customerModalTitle').textContent = 'Edit Customer';
+  document.getElementById('custName').value = c.name||'';
+  document.getElementById('custPhone').value = c.phone||'';
+  document.getElementById('custRoom').value = c.room||'';
+  document.getElementById('custCheckin').value = c.checkin||'';
+  document.getElementById('custCheckout').value = c.checkout||'';
+  document.getElementById('custGuests').value = c.guests||'';
+  document.getElementById('custAddress').value = c.address||'';
+  openModal('customerModal');
+}
+function saveCustomer() {
+  const name = document.getElementById('custName').value.trim();
+  const phone = document.getElementById('custPhone').value.trim();
+  if(!name){ showToast('Name is required','error'); return; }
+  if(!phone){ showToast('Phone is required','error'); return; }
+  const data = {
+    id: editingCustomerId || uid(),
+    name, phone,
+    room: document.getElementById('custRoom').value.trim(),
+    checkin: document.getElementById('custCheckin').value,
+    checkout: document.getElementById('custCheckout').value,
+    guests: document.getElementById('custGuests').value.trim(),
+    address: document.getElementById('custAddress').value.trim(),
+    addedOn: today()
+  };
+  if(editingCustomerId) {
+    const idx = customers.findIndex(x=>x.id===editingCustomerId);
+    if(idx>=0) customers[idx] = data;
+    showToast('Customer updated!');
+  } else {
+    customers.unshift(data);
+    showToast('Customer added!');
+  }
+  LS.set('customers',customers);
+  closeModal('customerModal');
+  updateBadges();
+  if(currentView==='customers') renderView('customers');
+}
+function deleteCustomer(id) {
+  if(!confirm('Delete this customer?')) return;
+  customers = customers.filter(c=>c.id!==id);
+  LS.set('customers',customers);
+  showToast('Customer removed','warn');
+  updateBadges();
+  renderView('customers');
+}
+
+/* ══════════════════════════════════════════════════════════
+   EXPENSES
+══════════════════════════════════════════════════════════ */
+function openAddExpense() {
+  document.getElementById('expDesc').value='';
+  document.getElementById('expAmount').value='';
+  document.getElementById('expDate').value=today();
+  document.getElementById('expPaidBy').value='Cash';
+  openModal('expenseModal');
+}
+function saveExpense() {
+  const desc = document.getElementById('expDesc').value.trim();
+  const amount = parseFloat(document.getElementById('expAmount').value)||0;
+  if(!desc){ showToast('Description required','error'); return; }
+  if(amount<=0){ showToast('Enter valid amount','error'); return; }
+  expenses.unshift({
+    id:uid(), desc, amount,
+    category: document.getElementById('expCategory').value,
+    date: document.getElementById('expDate').value,
+    paidBy: document.getElementById('expPaidBy').value.trim()||'Cash'
+  });
+  LS.set('expenses',expenses);
+  showToast(`Expense of ${fmt(amount)} saved!`);
+  closeModal('expenseModal');
+  if(currentView==='expenses'||currentView==='dashboard') renderView(currentView);
+}
+function deleteExpense(id) {
+  if(!confirm('Delete this expense?')) return;
+  expenses = expenses.filter(e=>e.id!==id);
+  LS.set('expenses',expenses);
+  showToast('Expense deleted','warn');
+  renderView(currentView);
+}
+
+/* ══════════════════════════════════════════════════════════
+   SEARCH
+══════════════════════════════════════════════════════════ */
+function handleSearch(q) {
+  const lq = q.toLowerCase();
+  if(currentView==='sales') renderSalesTable(sales.filter(s=>s.customer.toLowerCase().includes(lq)||s.id.includes(lq)||s.room.toLowerCase().includes(lq)));
+  if(currentView==='customers') renderCustomersTable(customers.filter(c=>c.name.toLowerCase().includes(lq)||c.phone.includes(lq)||c.room.toLowerCase().includes(lq)));
+}
+
+/* ══════════════════════════════════════════════════════════
+   BADGES
+══════════════════════════════════════════════════════════ */
+function updateBadges() {
+  document.getElementById('salesBadge').textContent = sales.length;
+  document.getElementById('custBadge').textContent = customers.length;
+}
+
+/* ══════════════════════════════════════════════════════════
+   EXPORT
+══════════════════════════════════════════════════════════ */
+function exportCSV(type) {
+  let csv='', filename='';
+  if(type==='sales') {
+    csv = 'Bill ID,Customer,Room,Payment,Total,Date,Time,Status\n';
+    sales.forEach(s=>{
+      csv += `"${s.id}","${s.customer}","${s.room}","${s.payment}","${s.total}","${s.date}","${s.time}","${s.status}"\n`;
+    });
+    filename='sales_export.csv';
+  } else if(type==='expenses') {
+    csv = 'ID,Description,Category,Amount,Date,Paid By\n';
+    expenses.forEach(e=>{
+      csv += `"${e.id}","${e.desc}","${e.category}","${e.amount}","${e.date}","${e.paidBy}"\n`;
+    });
+    filename='expenses_export.csv';
+  } else if(type==='customers') {
+    csv = 'Name,Phone,Room,Check-in,Check-out,Guests,Address\n';
+    customers.forEach(c=>{
+      csv += `"${c.name}","${c.phone}","${c.room}","${c.checkin}","${c.checkout}","${c.guests}","${c.address}"\n`;
+    });
+    filename='customers_export.csv';
+  } else if(type==='all') {
+    // combined
+    csv = 'TYPE,ID/Name,Detail,Amount,Date\n';
+    sales.forEach(s=>{ csv+=`"SALE","${s.customer}","${s.room} - ${s.payment}","${s.total}","${s.date}"\n`; });
+    expenses.forEach(e=>{ csv+=`"EXPENSE","${e.desc}","${e.category}","${e.amount}","${e.date}"\n`; });
+    filename='full_report.csv';
+  }
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  showToast('File downloaded!');
+}
+
+/* ══════════════════════════════════════════════════════════
+   VIEWS
+══════════════════════════════════════════════════════════ */
+function renderView(view) {
+  const el = document.getElementById('pageContent');
+  el.className = 'page-content anim-fade';
+  void el.offsetWidth;
+  switch(view) {
+    case 'dashboard': el.innerHTML = buildDashboard(); break;
+    case 'sales': el.innerHTML = buildSales(); break;
+    case 'customers': el.innerHTML = buildCustomers(); break;
+    case 'expenses': el.innerHTML = buildExpenses(); break;
+    case 'reports': el.innerHTML = buildReports(); break;
+  }
+}
+
+/* ── DASHBOARD ── */
+function buildDashboard() {
+  const todaySales = sales.filter(s=>s.date===today());
+  const todayExpenses = expenses.filter(e=>e.date===today());
+  const totalSales = todaySales.reduce((a,s)=>a+s.total,0);
+  const totalExp = todayExpenses.reduce((a,e)=>a+e.amount,0);
+  const net = totalSales - totalExp;
+  const totalSalesAll = sales.reduce((a,s)=>a+s.total,0);
+
+  // last 7 days chart
+  const days = [];
+  for(let i=6;i>=0;i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const ds = d.toISOString().split('T')[0];
+    const dayLabel = d.toLocaleDateString('en-IN',{weekday:'short'});
+    const amt = sales.filter(s=>s.date===ds).reduce((a,s)=>a+s.total,0);
+    days.push({label:dayLabel, amt, date:ds});
+  }
+  const maxAmt = Math.max(...days.map(d=>d.amt), 1);
+
+  const chartBars = days.map(d=>{
+    const h = Math.max(4, Math.round((d.amt/maxAmt)*72));
+    const isToday = d.date===today();
+    return `<div class="chart-bar" data-tip="${d.label}: ${fmt(d.amt)}"
+      style="height:${h}px;background:${isToday?'var(--accent)':'var(--accent-light)'};"></div>`;
+  }).join('');
+  const chartLabels = days.map(d=>`<div style="flex:1;text-align:center;font-size:10px;color:var(--muted);font-family:var(--font-mono)">${d.label}</div>`).join('');
+
+  // Recent 5 sales
+  const recentRows = todaySales.slice(0,5).map(s=>`
+    <tr>
+      <td class="td-mono">${s.id.slice(-6).toUpperCase()}</td>
+      <td style="font-weight:600">${s.customer}</td>
+      <td>${s.room||'—'}</td>
+      <td><span class="badge badge-blue">${s.payment}</span></td>
+      <td class="td-accent">${fmt(s.total)}</td>
+      <td><span class="badge badge-green">Paid</span></td>
+    </tr>`).join('');
+
+  // Recent expenses
+  const expRows = todayExpenses.slice(0,4).map(e=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="cat-dot" style="background:${getCatColor(e.category)}"></div>
+        <div>
+          <div style="font-size:13.5px;font-weight:500">${e.desc}</div>
+          <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">${e.category}</div>
+        </div>
+      </div>
+      <div style="font-weight:700;color:var(--red);font-family:var(--font-mono);font-size:13.5px">${fmt(e.amount)}</div>
+    </div>`).join('');
+
+  return `
+  <div style="max-width:1200px">
+    <div style="margin-bottom:20px">
+      <div class="section-title">Good ${getGreeting()}, ${settings.name||'Hotel Manager'} 👋</div>
+      <div class="section-sub">${todayLabel()}</div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--kpi-color:var(--accent)">
+        <div class="kpi-label">Today's Sales</div>
+        <div class="kpi-value">${fmt(totalSales)}</div>
+        <div class="kpi-sub"><span style="color:var(--muted)">${todaySales.length} transaction${todaySales.length!==1?'s':''}</span></div>
+        <div class="kpi-icon"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:var(--red)">
+        <div class="kpi-label">Today's Expenses</div>
+        <div class="kpi-value">${fmt(totalExp)}</div>
+        <div class="kpi-sub"><span style="color:var(--muted)">${todayExpenses.length} entries</span></div>
+        <div class="kpi-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:${net>=0?'var(--green)':'var(--red)'}">
+        <div class="kpi-label">Net Balance</div>
+        <div class="kpi-value">${fmt(Math.abs(net))}</div>
+        <div class="kpi-sub">
+          <span class="${net>=0?'badge-up':'badge-down'}">${net>=0?'▲ Profit':'▼ Loss'}</span>
+          <span style="color:var(--muted)">today</span>
+        </div>
+        <div class="kpi-icon"><svg viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:var(--amber)">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value">${fmt(totalSalesAll)}</div>
+        <div class="kpi-sub"><span style="color:var(--muted)">${sales.length} all-time sales</span></div>
+        <div class="kpi-icon"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">7-Day Revenue</div>
+          <span style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">Last 7 days</span>
+        </div>
+        <div class="card-body">
+          <div class="mini-chart">${chartBars}</div>
+          <div style="display:flex;margin-top:6px">${chartLabels}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Today's Expenses</div>
+          <button class="btn btn-secondary btn-sm" onclick="openAddExpense()">+ Add</button>
+        </div>
+        <div class="card-body" style="padding-top:8px">
+          ${todayExpenses.length?expRows:`<div class="empty-state" style="padding:24px 0">
+            <div style="font-size:13px;color:var(--muted)">No expenses today</div>
+          </div>`}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Today's Sales</div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary btn-sm" onclick="openSaleModal()">
+            <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            New Sale
+          </button>
+        </div>
+      </div>
+      ${todaySales.length ?
+        `<div class="table-wrap"><table><thead><tr><th>Bill ID</th><th>Customer</th><th>Room</th><th>Payment</th><th>Amount</th><th>Status</th></tr></thead><tbody>${recentRows}</tbody></table></div>
+        ${todaySales.length>5?`<div style="text-align:center;padding:12px;font-size:12.5px;color:var(--muted);cursor:pointer" onclick="navigate('sales',document.querySelector('[data-view=sales]'))">View all ${todaySales.length} transactions →</div>`:''}` :
+        `<div class="empty-state">
+          <div class="empty-icon"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="empty-title">No sales yet today</div>
+          <div class="empty-sub">Start adding sales to see them here. Click "New Sale" to get started.</div>
+          <button class="btn btn-primary" onclick="openSaleModal()">+ New Sale</button>
+        </div>`
+      }
+    </div>
+  </div>`;
+}
+
+/* ── SALES ── */
+function buildSales() {
+  return `
+  <div style="max-width:1100px">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Sales History</div>
+        <div class="section-sub">${sales.length} total transaction${sales.length!==1?'s':''}</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV('sales')">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export CSV
+        </button>
+        <button class="btn btn-primary" onclick="openSaleModal()">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          New Sale
+        </button>
+      </div>
+    </div>
+    <div class="card" id="salesTableWrap">
+      ${buildSalesTableInner(sales)}
+    </div>
+  </div>`;
+}
+function buildSalesTableInner(data) {
+  if(!data.length) return `<div class="empty-state">
+    <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>
+    <div class="empty-title">No sales recorded yet</div>
+    <div class="empty-sub">Once you add a sale, it will appear here with full details.</div>
+    <button class="btn btn-primary" onclick="openSaleModal()">+ Add First Sale</button>
+  </div>`;
+  const rows = data.map(s=>`<tr>
+    <td class="td-mono" style="color:var(--accent)">${s.id.slice(-8).toUpperCase()}</td>
+    <td style="font-weight:600">${s.customer}</td>
+    <td>${s.room||'—'}</td>
+    <td><span class="badge badge-blue">${s.payment}</span></td>
+    <td class="td-accent">${fmt(s.total)}</td>
+    <td>${fmtDate(s.date)}</td>
+    <td style="color:var(--muted);font-family:var(--font-mono);font-size:12px">${s.time||''}</td>
+    <td><span class="badge badge-green">Paid</span></td>
+    <td>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-secondary btn-sm" onclick='openBillPreview(${JSON.stringify(s)})'>
+          <svg viewBox="0 0 24 24" style="width:12px;height:12px"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Bill
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="deleteSale('${s.id}')">Del</button>
+      </div>
+    </td>
+  </tr>`).join('');
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>Bill ID</th><th>Customer</th><th>Room</th><th>Payment</th><th>Amount</th><th>Date</th><th>Time</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+function renderSalesTable(data) {
+  const wrap = document.getElementById('salesTableWrap');
+  if(wrap) wrap.innerHTML = buildSalesTableInner(data);
+}
+function deleteSale(id) {
+  if(!confirm('Delete this sale?')) return;
+  sales = sales.filter(s=>s.id!==id);
+  LS.set('sales',sales);
+  showToast('Sale deleted','warn');
+  updateBadges();
+  renderView('sales');
+}
+
+/* ── CUSTOMERS ── */
+function buildCustomers() {
+  return `
+  <div style="max-width:1100px">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Customers</div>
+        <div class="section-sub">${customers.length} guest${customers.length!==1?'s':''} on record</div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV('customers')">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export
+        </button>
+        <button class="btn btn-primary" onclick="openAddCustomer()">
+          <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          Add Guest
+        </button>
+      </div>
+    </div>
+    <div class="card" id="custTableWrap">
+      ${buildCustomersTableInner(customers)}
+    </div>
+  </div>`;
+}
+function buildCustomersTableInner(data) {
+  if(!data.length) return `<div class="empty-state">
+    <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+    <div class="empty-title">No guests added yet</div>
+    <div class="empty-sub">Add guest details for quick billing and check-in management.</div>
+    <button class="btn btn-primary" onclick="openAddCustomer()">+ Add First Guest</button>
+  </div>`;
+  const rows = data.map(c=>`<tr>
+    <td>
+      <div style="font-weight:600">${c.name}</div>
+      <div style="font-size:11.5px;color:var(--muted);font-family:var(--font-mono)">${c.phone}</div>
+    </td>
+    <td><span class="badge badge-amber" style="font-size:12px">${c.room||'—'}</span></td>
+    <td style="font-size:12.5px">${fmtDate(c.checkin)}</td>
+    <td style="font-size:12.5px">${fmtDate(c.checkout)}</td>
+    <td style="color:var(--muted);font-size:12.5px">${c.guests||'—'}</td>
+    <td>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-secondary btn-sm" onclick="openEditCustomer('${c.id}')">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCustomer('${c.id}')">Del</button>
+      </div>
+    </td>
+  </tr>`).join('');
+  return `<div class="table-wrap"><table>
+    <thead><tr><th>Guest</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Guests</th><th>Actions</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>`;
+}
+function renderCustomersTable(data) {
+  const wrap = document.getElementById('custTableWrap');
+  if(wrap) wrap.innerHTML = buildCustomersTableInner(data);
+}
+
+/* ── EXPENSES ── */
+function buildExpenses() {
+  const totalExp = expenses.reduce((a,e)=>a+e.amount,0);
+  const todayExp = expenses.filter(e=>e.date===today()).reduce((a,e)=>a+e.amount,0);
+  const categories = {};
+  expenses.forEach(e=>{ categories[e.category]=(categories[e.category]||0)+e.amount; });
+  const catList = Object.entries(categories).sort((a,b)=>b[1]-a[1]);
+  const maxCat = Math.max(...catList.map(c=>c[1]),1);
+
+  const catBreakdown = catList.map(([cat,amt])=>`
+    <div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:12.5px">
+        <span style="display:flex;align-items:center;gap:7px"><span class="cat-dot" style="background:${getCatColor(cat)}"></span>${cat}</span>
+        <span style="font-family:var(--font-mono);font-weight:600">${fmt(amt)}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(amt/maxCat)*100}%;background:${getCatColor(cat)}"></div></div>
+    </div>`).join('');
+
+  const rows = expenses.map(e=>`<tr>
+    <td style="font-weight:500">${e.desc}</td>
+    <td><span class="badge" style="background:${getCatColor(e.category)}1a;color:${getCatColor(e.category)}">${e.category}</span></td>
+    <td class="td-accent" style="color:var(--red)">${fmt(e.amount)}</td>
+    <td>${fmtDate(e.date)}</td>
+    <td style="color:var(--muted);font-size:12.5px">${e.paidBy||'Cash'}</td>
+    <td><button class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">Del</button></td>
+  </tr>`).join('');
+
+  return `
+  <div style="max-width:1100px">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Expenses</div>
+        <div class="section-sub">Total spent: ${fmt(totalExp)} · Today: ${fmt(todayExp)}</div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-ghost btn-sm" onclick="exportCSV('expenses')">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export CSV
+        </button>
+        <button class="btn btn-primary" onclick="openAddExpense()">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Expense
+        </button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 320px;gap:18px;margin-bottom:18px">
+      <div class="card">
+        ${expenses.length?`<div class="table-wrap"><table>
+          <thead><tr><th>Description</th><th>Category</th><th>Amount</th><th>Date</th><th>Paid By</th><th></th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>`:
+        `<div class="empty-state">
+          <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+          <div class="empty-title">No expenses recorded</div>
+          <div class="empty-sub">Track daily expenses to monitor your hotel's profitability.</div>
+          <button class="btn btn-primary" onclick="openAddExpense()">+ Add Expense</button>
+        </div>`}
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">By Category</div></div>
+        <div class="card-body">
+          ${catList.length?catBreakdown:`<div style="color:var(--muted);font-size:13px;text-align:center;padding:24px 0">No data</div>`}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ── REPORTS ── */
+function buildReports() {
+  const totalSalesAmt = sales.reduce((a,s)=>a+s.total,0);
+  const totalExpAmt = expenses.reduce((a,e)=>a+e.amount,0);
+  const net = totalSalesAmt - totalExpAmt;
+  const paymentBreakdown = {};
+  sales.forEach(s=>{ paymentBreakdown[s.payment]=(paymentBreakdown[s.payment]||0)+s.total; });
+  const payRows = Object.entries(paymentBreakdown).map(([m,amt])=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+      <span class="badge badge-blue">${m}</span>
+      <span style="font-family:var(--font-mono);font-weight:700">${fmt(amt)}</span>
+    </div>`).join('');
+
+  // Daily summary last 7
+  const dayRows = [];
+  for(let i=0;i<7;i++) {
+    const d=new Date(); d.setDate(d.getDate()-i);
+    const ds=d.toISOString().split('T')[0];
+    const label=d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
+    const dayS=sales.filter(s=>s.date===ds).reduce((a,s)=>a+s.total,0);
+    const dayE=expenses.filter(e=>e.date===ds).reduce((a,e)=>a+e.amount,0);
+    dayRows.push(`<tr>
+      <td>${label}${ds===today()?'  <span class="badge badge-green" style="font-size:10px">Today</span>':''}</td>
+      <td class="td-accent">${fmt(dayS)}</td>
+      <td style="color:var(--red);font-family:var(--font-mono);font-weight:600">${fmt(dayE)}</td>
+      <td style="font-weight:700;color:${dayS-dayE>=0?'var(--green)':'var(--red)'}">
+        ${fmt(Math.abs(dayS-dayE))} ${dayS-dayE>=0?'▲':'▼'}
+      </td>
+    </tr>`);
+  }
+
+  return `
+  <div style="max-width:1100px">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Reports & Export</div>
+        <div class="section-sub">Summary across all recorded data</div>
+      </div>
+    </div>
+
+    <div class="kpi-grid" style="margin-bottom:18px">
+      <div class="kpi-card" style="--kpi-color:var(--accent)">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value">${fmt(totalSalesAmt)}</div>
+        <div class="kpi-sub">${sales.length} bills</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:var(--red)">
+        <div class="kpi-label">Total Expenses</div>
+        <div class="kpi-value">${fmt(totalExpAmt)}</div>
+        <div class="kpi-sub">${expenses.length} entries</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:${net>=0?'var(--green)':'var(--red)'}">
+        <div class="kpi-label">Net Profit</div>
+        <div class="kpi-value">${fmt(net)}</div>
+        <div class="kpi-sub ${net>=0?'badge-up':'badge-down'}">${net>=0?'▲ Profit':'▼ Loss'}</div>
+      </div>
+      <div class="kpi-card" style="--kpi-color:var(--amber)">
+        <div class="kpi-label">Total Guests</div>
+        <div class="kpi-value">${customers.length}</div>
+        <div class="kpi-sub">on record</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 300px;gap:18px;margin-bottom:18px">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Daily Summary (Last 7 Days)</div></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Date</th><th>Sales</th><th>Expenses</th><th>Net</th></tr></thead>
+          <tbody>${dayRows.join('')}</tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Payment Methods</div></div>
+        <div class="card-body" style="padding-top:8px">
+          ${payRows||`<div style="color:var(--muted);text-align:center;padding:24px;font-size:13px">No data</div>`}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">Export Data</div></div>
+      <div class="card-body">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+          ${[
+            ['Sales History','Export all sales records as CSV','sales','var(--accent)'],
+            ['Expenses','Export all expense records as CSV','expenses','var(--red)'],
+            ['Customers','Export guest directory as CSV','customers','var(--amber)'],
+            ['Full Report','Combined sales + expenses report','all','var(--blue)'],
+          ].map(([title,sub,type,color])=>`
+            <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:16px 18px;border-top:3px solid ${color}">
+              <div style="font-weight:600;margin-bottom:4px">${title}</div>
+              <div style="font-size:12px;color:var(--muted);margin-bottom:14px">${sub}</div>
+              <button class="btn btn-ghost btn-sm" style="width:100%;justify-content:center" onclick="exportCSV('${type}')">
+                <svg viewBox="0 0 24 24" style="width:13px;height:13px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Download CSV
+              </button>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ══════════════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════════════ */
+function getCatColor(cat) {
+  const map = {'Food & Grocery':'#16A34A','Utilities':'#2563EB','Maintenance':'#D97706','Staff':'#7C3AED','Marketing':'#E8890C','Other':'#64748B'};
+  return map[cat]||'#888';
+}
+function getGreeting() {
+  const h = new Date().getHours();
+  if(h<12) return 'morning';
+  if(h<17) return 'afternoon';
+  return 'evening';
+}
+
+/* ══════════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════════ */
+function init() {
+  // Sidebar date
+  document.getElementById('sidebarDate').textContent = new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+  updateBadges();
+  renderView('dashboard');
+  // Auto-save today date in expense form default
+  const expDateEl = document.getElementById('expDate');
+  if(expDateEl) expDateEl.value = today();
+  setInterval(updateBadges, 5000);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
+HTMLEOF
+echo "Done"
+Output
+
+Done
